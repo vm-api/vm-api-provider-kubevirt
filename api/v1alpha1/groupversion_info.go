@@ -30,7 +30,8 @@ var (
 )
 
 func addKnownTypes(s *runtime.Scheme) error {
-	s.AddKnownTypes(GroupVersion, &KubeVirtMachine{}, &KubeVirtMachineList{})
+	s.AddKnownTypes(GroupVersion, &KubeVirtMachine{}, &KubeVirtMachineList{},
+		&KubeVirtMachineTemplate{}, &KubeVirtMachineTemplateList{})
 	metav1.AddToGroupVersion(s, GroupVersion)
 	return nil
 }

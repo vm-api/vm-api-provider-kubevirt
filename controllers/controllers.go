@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package controllers wires the KubeVirt provider and the vm-api.io core
-// controller into one manager.
+// controllers into one manager.
 package controllers
 
 import (
@@ -18,7 +18,7 @@ import (
 	"k8s.io/client-go/discovery"
 	ctrl "sigs.k8s.io/controller-runtime"
 
-	vmcore "github.com/vm-api/vm-api/controller/controllers/virtualmachine"
+	vmcore "github.com/vm-api/vm-api/controller/controllers"
 
 	"github.com/vm-api/vm-api-provider-kubevirt/controllers/kubevirtmachine"
 	"github.com/vm-api/vm-api-provider-kubevirt/internal/kubevirt"
@@ -39,11 +39,28 @@ type Options struct {
 	// DiscoveryInterval is how often missing KubeVirt APIs are polled for.
 	DiscoveryInterval time.Duration
 
-	// SkipCore leaves the vm-api.io core controller out of this manager, for
-	// clusters where the core runs as its own deployment. Exactly one core
-	// must run against a cluster's vm-api.io objects.
+	// SkipCore leaves the vm-api.io core controllers (VirtualMachine, warm
+	// pool, and claim) out of this manager, for clusters where the core runs
+	// as its own deployment. Exactly one core must run against a cluster's
+	// vm-api.io objects.
 	SkipCore bool
+
+	// Core configures the vm-api.io core controllers.
+	Core vmcore.Options
 }
+
+// The vm-api.io core controllers run in this manager unless SkipCore is set.
+// controller-gen reads RBAC markers only from this module, so the core's
+// needs beyond the provider's own are declared here.
+// +kubebuilder:rbac:groups=vm-api.io,resources=virtualmachines,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=vm-api.io,resources=virtualmachinewarmpools,verbs=get;list;watch;update;patch
+// +kubebuilder:rbac:groups=vm-api.io,resources=virtualmachineclaims,verbs=get;list;watch;update;patch;delete
+// +kubebuilder:rbac:groups=vm-api.io,resources=virtualmachinewarmpools/status;virtualmachineclaims/status,verbs=get;update;patch
+// +kubebuilder:rbac:groups=vm-api.io,resources=virtualmachinewarmpools/finalizers;virtualmachineclaims/finalizers,verbs=update
+// +kubebuilder:rbac:groups=infrastructure.kubevirt.vm-api.io,resources=kubevirtmachines,verbs=create
+// +kubebuilder:rbac:groups=infrastructure.kubevirt.vm-api.io,resources=kubevirtmachinetemplates,verbs=get;list;watch
+// +kubebuilder:rbac:groups=coordination.k8s.io,resources=leases,verbs=get;create;update;patch;delete
+// +kubebuilder:rbac:groups=apiextensions.k8s.io,resources=customresourcedefinitions,verbs=get;list;watch
 
 // requiredAPIs must be served before the provider controller starts: its
 // watches on them would otherwise fail cache sync and stop the manager.
@@ -53,14 +70,14 @@ var requiredAPIs = []schema.GroupVersionResource{
 	{Group: "cdi.kubevirt.io", Version: "v1beta1", Resource: "datavolumes"},
 }
 
-// AddToManager registers the vm-api.io core controller immediately, unless
+// AddToManager registers the vm-api.io core controllers immediately, unless
 // opts.SkipCore is set, and the KubeVirtMachine controller once the KubeVirt
 // and CDI APIs are served. Until then the readiness probe fails with a
 // message saying what is missing, rather than the manager crash-looping.
 func AddToManager(mgr ctrl.Manager, opts Options) error {
 	if !opts.SkipCore {
-		if err := vmcore.AddToManager(mgr); err != nil {
-			return fmt.Errorf("adding the vm-api.io core controller: %w", err)
+		if err := vmcore.AddAll(mgr, opts.Core); err != nil {
+			return fmt.Errorf("adding the vm-api.io core controllers: %w", err)
 		}
 	}
 

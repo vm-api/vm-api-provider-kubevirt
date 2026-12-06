@@ -1,0 +1,49 @@
+# A warm pool of suspended Fedora machines for the warm-pool e2e
+# (hack/e2e/warmpool/run.sh). The TCG CPU hook is needed only under emulation
+# (the local-arm64 profile); drop templateAnnotations on hardware with KVM.
+apiVersion: infrastructure.kubevirt.vm-api.io/v1alpha1
+kind: KubeVirtMachineTemplate
+metadata:
+  name: agent
+  namespace: team-a
+spec:
+  template:
+    spec:
+      templateAnnotations:
+        hooks.kubevirt.io/hookSidecars: '[{"args":["--version","v1alpha2"],"configMap":{"name":"tcg-cpu-hook","key":"hook.sh","hookPath":"/usr/bin/onDefineDomain"}}]'
+---
+apiVersion: vm-api.io/v1alpha1
+kind: VirtualMachineWarmPool
+metadata:
+  name: agents
+  namespace: team-a
+spec:
+  replicas: 1
+  warmState: Suspended
+  template:
+    metadata:
+      labels:
+        app: agent
+    spec:
+      infrastructureRef:
+        apiGroup: infrastructure.kubevirt.vm-api.io
+        kind: KubeVirtMachineTemplate
+        name: agent
+      bootDisk:
+        sizeGiB: 8
+        storageClassName: standard
+        source:
+          image:
+            apiGroup: cdi.kubevirt.io
+            kind: DataSource
+            name: fedora
+      firmware:
+        type: UEFI
+      instanceType:
+        resources:
+          cpus: 1
+          memory: 2Gi
+      network:
+        interfaces:
+          - name: primary
+      powerOffMode: TrySoft

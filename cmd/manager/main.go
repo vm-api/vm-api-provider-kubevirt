@@ -29,6 +29,8 @@ import (
 	vmapi "github.com/vm-api/vm-api/api/v1alpha1"
 
 	kvmv1 "github.com/vm-api/vm-api-provider-kubevirt/api/v1alpha1"
+	vmcore "github.com/vm-api/vm-api/controller/controllers"
+
 	"github.com/vm-api/vm-api-provider-kubevirt/controllers"
 )
 
@@ -47,16 +49,22 @@ func main() {
 		metricsAddr, probeAddr, watchNamespaces, imageNamespaces string
 		leaderElect, enableCore                                  bool
 		syncPeriod                                               time.Duration
-		maxConcurrent                                            int
+		maxConcurrent, coreMaxConcurrent                         int
+		warmClaimGrace                                           time.Duration
 	)
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", `The metrics endpoint address; "0" disables it.`)
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The health probe endpoint address.")
-	flag.BoolVar(&leaderElect, "leader-elect", false, "Enable leader election.")
+	flag.BoolVar(&leaderElect, "leader-elect", false,
+		"Enable leader election. Required with more than one replica: the warm pool and claim controllers assume a single active host.")
 	flag.BoolVar(&enableCore, "enable-vm-api-core", true,
-		"Run the vm-api.io core controller in this process. Set false when the core runs as its own "+
+		"Run the vm-api.io core controllers (VirtualMachine, warm pool, claim) in this process. Set false when the core runs as its own "+
 			"deployment; exactly one core must run against a cluster's vm-api.io objects.")
 	flag.DurationVar(&syncPeriod, "sync-period", 10*time.Minute, "The full resync period.")
 	flag.IntVar(&maxConcurrent, "max-concurrent-reconciles", 4, "Parallel KubeVirtMachine reconciles.")
+	flag.DurationVar(&warmClaimGrace, "warm-claim-grace-period", 2*time.Second,
+		"How long an unbound VirtualMachineClaim waits for a warm member before it cold-starts one.")
+	flag.IntVar(&coreMaxConcurrent, "core-max-concurrent-reconciles", 10,
+		"Parallel warm pool and claim reconciles.")
 	flag.StringVar(&watchNamespaces, "watch-namespaces", "",
 		"Comma-separated namespaces to manage; empty means all. Recommended on multi-tenant clusters.")
 	flag.StringVar(&imageNamespaces, "image-source-namespaces", "",
@@ -104,6 +112,10 @@ func main() {
 		ImageSourceNamespaces:   splitList(imageNamespaces),
 		MaxConcurrentReconciles: maxConcurrent,
 		SkipCore:                !enableCore,
+		Core: vmcore.Options{
+			WarmClaimGracePeriod:    warmClaimGrace,
+			MaxConcurrentReconciles: coreMaxConcurrent,
+		},
 	}); err != nil {
 		log.Error(err, "unable to add controllers")
 		os.Exit(1)

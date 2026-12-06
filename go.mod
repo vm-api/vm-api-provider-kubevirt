@@ -6,8 +6,8 @@ go 1.26.0
 // the sibling checkout. Replace these with published pseudo-versions (and
 // drop the replace directives) before tagging a release.
 replace (
-	github.com/vm-api/vm-api => ../vm-api_feature-kubevirt-provider
-	github.com/vm-api/vm-api/controller => ../vm-api_feature-kubevirt-provider/controller
+	github.com/vm-api/vm-api => ../vm-api_features-warm-pool
+	github.com/vm-api/vm-api/controller => ../vm-api_features-warm-pool/controller
 )
 
 require (

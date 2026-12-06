@@ -1,0 +1,288 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.21.0
+  labels:
+    vm-api.io/provider-template: "true"
+    vm-api.io/v1alpha1: v1alpha1
+  name: kubevirtmachinetemplates.infrastructure.kubevirt.vm-api.io
+spec:
+  group: infrastructure.kubevirt.vm-api.io
+  names:
+    categories:
+    - vm-api
+    kind: KubeVirtMachineTemplate
+    listKind: KubeVirtMachineTemplateList
+    plural: kubevirtmachinetemplates
+    shortNames:
+    - kvmt
+    singular: kubevirtmachinetemplate
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          KubeVirtMachineTemplate is the KubeVirt half of a warm pool's machines: a
+          VirtualMachineWarmPool's template.spec.infrastructureRef names one, and
+          every member's KubeVirtMachine is stamped from it (vm-api spec 004 FR-6.1).
+          Its spec is immutable, so a pool's members never drift from the template
+          the pool's hash records; create a new template and point the pool at it
+          instead.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: KubeVirtMachineTemplateSpec is the desired state of a template.
+            properties:
+              template:
+                description: |-
+                  KubeVirtMachineTemplateResource is the KubeVirtMachine each stamped machine
+                  gets.
+                properties:
+                  metadata:
+                    description: |-
+                      KubeVirtMachineTemplateResourceMetadata is the metadata stamped onto each
+                      KubeVirtMachine created from a template.
+                    properties:
+                      annotations:
+                        additionalProperties:
+                          type: string
+                        type: object
+                      labels:
+                        additionalProperties:
+                          type: string
+                        type: object
+                    type: object
+                  spec:
+                    description: |-
+                      Spec is copied verbatim into each stamped KubeVirtMachine. Fields that
+                      must differ between machines, such as a fixed MAC address, are refused.
+                    properties:
+                      cloudInitDataSource:
+                        description: CloudInitDataSource is the cloud-init datasource.
+                          Defaults to NoCloud.
+                        enum:
+                        - NoCloud
+                        - ConfigDrive
+                        type: string
+                      evictionStrategy:
+                        description: EvictionStrategy is passed through to KubeVirt.
+                        enum:
+                        - None
+                        - LiveMigrate
+                        - LiveMigrateIfPossible
+                        - External
+                        type: string
+                      failureDomainTopologyKey:
+                        description: |-
+                          FailureDomainTopologyKey is the node label spec.failureDomain selects
+                          on. Defaults to topology.kubernetes.io/zone.
+                        type: string
+                      instancetypeKind:
+                        description: |-
+                          InstancetypeKind is the kind spec.instanceType.name resolves to.
+                          Defaults to VirtualMachineClusterInstancetype.
+                        enum:
+                        - VirtualMachineClusterInstancetype
+                        - VirtualMachineInstancetype
+                        type: string
+                      interfaces:
+                        description: Interfaces overrides KubeVirt settings per portable
+                          interface.
+                        items:
+                          description: InterfaceOverride carries KubeVirt-only settings
+                            for one portable interface.
+                          properties:
+                            binding:
+                              description: |-
+                                Binding overrides the default: Masquerade on the pod network, Bridge on
+                                a NetworkAttachmentDefinition.
+                              enum:
+                              - Masquerade
+                              - Bridge
+                              type: string
+                            macAddress:
+                              description: MACAddress overrides the deterministic
+                                MAC the provider generates.
+                              pattern: ^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$
+                              type: string
+                            model:
+                              description: Model is the emulated NIC model, for example
+                                virtio or e1000e.
+                              type: string
+                            name:
+                              description: |-
+                                Name is the portable interface name in the VirtualMachine's
+                                spec.network.interfaces.
+                              minLength: 1
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        maxItems: 10
+                        type: array
+                        x-kubernetes-list-map-keys:
+                        - name
+                        x-kubernetes-list-type: map
+                      nodeSelector:
+                        additionalProperties:
+                          type: string
+                        description: NodeSelector adds node selection beyond failureDomain.
+                        type: object
+                      preference:
+                        description: |-
+                          Preference names a KubeVirt preference. When omitted, the boot image's
+                          DataSource default-preference labels are used, if any.
+                        properties:
+                          kind:
+                            description: Kind defaults to VirtualMachineClusterPreference.
+                            enum:
+                            - VirtualMachineClusterPreference
+                            - VirtualMachinePreference
+                            type: string
+                          name:
+                            description: Name of the preference.
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      priorityClassName:
+                        description: PriorityClassName is passed through to the virt-launcher
+                          pod.
+                        type: string
+                      runStrategy:
+                        description: RunStrategy is used while the machine is powered
+                          on. Defaults to Always.
+                        enum:
+                        - Always
+                        - RerunOnFailure
+                        type: string
+                      sshKeyPropagation:
+                        description: SSHKeyPropagation selects how sshPublicKeys reach
+                          the guest.
+                        properties:
+                          method:
+                            description: Method defaults to the one matching spec.cloudInitDataSource.
+                            enum:
+                            - NoCloud
+                            - ConfigDrive
+                            - QemuGuestAgent
+                            type: string
+                          users:
+                            description: Users receive the keys when Method is QemuGuestAgent.
+                            items:
+                              type: string
+                            type: array
+                            x-kubernetes-list-type: set
+                        type: object
+                        x-kubernetes-validations:
+                        - message: QemuGuestAgent propagation requires at least one
+                            user
+                          rule: '!has(self.method) || self.method != ''QemuGuestAgent''
+                            || (has(self.users) && size(self.users) > 0)'
+                      templateAnnotations:
+                        additionalProperties:
+                          type: string
+                        description: |-
+                          TemplateAnnotations are added to the VirtualMachineInstance template,
+                          for KubeVirt features driven by VMI annotations, such as hook sidecars.
+                          Changing them takes effect at the next start.
+                        type: object
+                      terminationGracePeriodSeconds:
+                        description: |-
+                          TerminationGracePeriodSeconds bounds a TrySoft shutdown before KubeVirt
+                          forces it. Defaults to 180.
+                        format: int64
+                        minimum: 0
+                        type: integer
+                      tolerations:
+                        description: Tolerations are passed through to the virt-launcher
+                          pod.
+                        items:
+                          description: |-
+                            The pod this Toleration is attached to tolerates any taint that matches
+                            the triple <key,value,effect> using the matching operator <operator>.
+                          properties:
+                            effect:
+                              description: |-
+                                Effect indicates the taint effect to match. Empty means match all taint effects.
+                                When specified, allowed values are NoSchedule, PreferNoSchedule and NoExecute.
+                              type: string
+                            key:
+                              description: |-
+                                Key is the taint key that the toleration applies to. Empty means match all taint keys.
+                                If the key is empty, operator must be Exists; this combination means to match all values and all keys.
+                              type: string
+                            operator:
+                              description: |-
+                                Operator represents a key's relationship to the value.
+                                Valid operators are Exists, Equal, Lt, and Gt. Defaults to Equal.
+                                Exists is equivalent to wildcard for value, so that a pod can
+                                tolerate all taints of a particular category.
+                                Lt and Gt perform numeric comparisons (requires feature gate TaintTolerationComparisonOperators).
+                              type: string
+                            tolerationSeconds:
+                              description: |-
+                                TolerationSeconds represents the period of time the toleration (which must be
+                                of effect NoExecute, otherwise this field is ignored) tolerates the taint. By default,
+                                it is not set, which means tolerate the taint forever (do not evict). Zero and
+                                negative values will be treated as 0 (evict immediately) by the system.
+                              format: int64
+                              type: integer
+                            value:
+                              description: |-
+                                Value is the taint value the toleration matches to.
+                                If the operator is Exists, the value should be empty, otherwise just a regular string.
+                              type: string
+                          type: object
+                        type: array
+                        x-kubernetes-list-type: atomic
+                    type: object
+                    x-kubernetes-validations:
+                    - message: 'interfaces[].macAddress must be empty in a template:
+                        every stamped machine would get the same MAC'
+                      rule: '!has(self.interfaces) || self.interfaces.all(i, !has(i.macAddress))'
+                    - message: sshKeyPropagation.method must match cloudInitDataSource
+                      rule: '!has(self.sshKeyPropagation) || !has(self.sshKeyPropagation.method)
+                        || self.sshKeyPropagation.method == ''QemuGuestAgent'' ||
+                        self.sshKeyPropagation.method == (has(self.cloudInitDataSource)
+                        ? self.cloudInitDataSource : ''NoCloud'')'
+                required:
+                - spec
+                type: object
+            required:
+            - template
+            type: object
+            x-kubernetes-validations:
+            - message: a KubeVirtMachineTemplate spec is immutable; create a new template
+                instead
+              rule: self == oldSelf
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources: {}

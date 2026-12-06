@@ -5,6 +5,7 @@ metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.21.0
   labels:
+    vm-api.io/supports-suspend: "true"
     vm-api.io/v1alpha1: v1alpha1
   name: kubevirtmachines.infrastructure.kubevirt.vm-api.io
 spec:

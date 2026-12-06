@@ -31,6 +31,14 @@ rules:
   - patch
   - update
 - apiGroups:
+  - apiextensions.k8s.io
+  resources:
+  - customresourcedefinitions
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
   - cdi.kubevirt.io
   resources:
   - datasources
@@ -55,13 +63,16 @@ rules:
   - leases
   verbs:
   - create
+  - delete
   - get
+  - patch
   - update
 - apiGroups:
   - infrastructure.kubevirt.vm-api.io
   resources:
   - kubevirtmachines
   verbs:
+  - create
   - delete
   - get
   - list
@@ -77,6 +88,14 @@ rules:
   - get
   - patch
   - update
+- apiGroups:
+  - infrastructure.kubevirt.vm-api.io
+  resources:
+  - kubevirtmachinetemplates
+  verbs:
+  - get
+  - list
+  - watch
 - apiGroups:
   - instancetype.kubevirt.io
   resources:
@@ -138,7 +157,7 @@ rules:
 - apiGroups:
   - vm-api.io
   resources:
-  - virtualmachines
+  - virtualmachineclaims
   verbs:
   - delete
   - get
@@ -149,9 +168,40 @@ rules:
 - apiGroups:
   - vm-api.io
   resources:
+  - virtualmachineclaims/finalizers
+  - virtualmachinewarmpools/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - vm-api.io
+  resources:
+  - virtualmachineclaims/status
   - virtualmachines/finalizers
   - virtualmachines/status
+  - virtualmachinewarmpools/status
   verbs:
   - get
   - patch
   - update
+- apiGroups:
+  - vm-api.io
+  resources:
+  - virtualmachines
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - vm-api.io
+  resources:
+  - virtualmachinewarmpools
+  verbs:
+  - get
+  - list
+  - patch
+  - update
+  - watch

@@ -10,7 +10,7 @@ export PATH := $(TOOLS_BIN):$(PATH)
 
 # The VM API checkout this provider builds against (see the replace
 # directives in go.mod). Its generated CRD is vendored for tests and deploys.
-VM_API_DIR ?= ../vm-api_feature-kubevirt-provider
+VM_API_DIR ?= ../vm-api_features-warm-pool
 
 CONTROLLER_TOOLS_VERSION ?= v0.21.0
 GOLANGCI_LINT_VERSION    ?= v2.6.2
@@ -42,7 +42,9 @@ generate: $(CONTROLLER_GEN) ## Generate deepcopy, CRD and RBAC; vendor the vm-ap
 	$(CONTROLLER_GEN) object:headerFile=hack/boilerplate.go.txt paths=./api/...
 	$(CONTROLLER_GEN) crd paths=./api/... output:crd:artifacts:config=config/crd/bases
 	$(CONTROLLER_GEN) rbac:roleName=vm-api-provider-kubevirt paths=./controllers/... output:rbac:artifacts:config=config/rbac
-	cp $(VM_API_DIR)/config/crd/bases/vm-api.io_virtualmachines.yaml config/crd/vm-api/
+	cp $(VM_API_DIR)/config/crd/bases/vm-api.io_virtualmachines.yaml \
+		$(VM_API_DIR)/config/crd/bases/vm-api.io_virtualmachinewarmpools.yaml \
+		$(VM_API_DIR)/config/crd/bases/vm-api.io_virtualmachineclaims.yaml config/crd/vm-api/
 
 .PHONY: verify
 verify: generate ## Verify generated files are up to date
