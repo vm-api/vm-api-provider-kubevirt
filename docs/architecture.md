@@ -693,7 +693,7 @@ hack/demo.sh     # the narrated walkthrough recorded in docs/demo/
 
 ## 16. Proposed: a KubeVirt VM template, and a precedence rule
 
-> **Status: proposed, not implemented.** The design is in spec `002-kubevirtmachine-template`, in the VM API repository under `.sdd/specs/`. KubeVirt source citations in this section were read at commit `f9f998835d`, which is older than v1.10. The probes quoted here ran on the e2e cluster (Kubernetes v1.34.11, KubeVirt v1.10) on 2026-11-28, against throwaway objects. Nothing in §1–§15 changes until the code does.
+> **Status: proposed, not implemented.** This section describes the design. KubeVirt source citations in this section were read at commit `f9f998835d`, which is older than v1.10. The probes quoted here ran on the e2e cluster (Kubernetes v1.34.11, KubeVirt v1.10) on 2026-11-28, against throwaway objects. Nothing in §1–§15 changes until the code does.
 
 Today `KubeVirtMachine` exposes a curated set of fields, so most of KubeVirt is unreachable (§12.1), and each new KubeVirt feature would need a new field. The proposal lets `KubeVirtMachine` carry **KubeVirt's own `VirtualMachineSpec`** as a template, and adds a rule, at the VM API contract level, for the fields both objects can set.
 
